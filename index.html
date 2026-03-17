@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>专注力训练</title>
+  <style>
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #1C1C1E;
+      --bg-tertiary: #2C2C2E;
+      --text-primary: #FFFFFF;
+      --text-secondary: #8E8E93;
+      --text-tertiary: #636366;
+      --accent: #0A84FF;
+      --accent-green: #30D158;
+      --accent-orange: #FF9F0A;
+      --divider: #38383A;
+      
+      /* 数字颜色 */
+      --color-red: #FF453A;
+      --color-blue: #0A84FF;
+      --color-yellow: #FFCC00;
+      --color-purple: #BF5AF2;
+      --color-white: #FFFFFF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, SF Pro Display, SF Pro Text, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 背景音效控制 */
+    .music-control {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      background: var(--bg-secondary);
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .music-control:active {
+      transform: scale(0.95);
+    }
+
+    .music-control svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--text-secondary);
+    }
+
+    .music-control.playing svg {
+      fill: var(--accent);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 60px 20px 40px;
+    }
+
+    /* 顶部 Streak 显示 */
+    .streak-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+
+    .streak-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .streak-count {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-orange);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .streak-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    /* 标题 */
+    .title {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .title h1 {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-bottom: 32px;
+    }
+
+    /* 难度选择 */
+    .difficulty-selector {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .difficulty-btn {
+      background: var(--bg-secondary);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .difficulty-btn.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .difficulty-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 舒尔特方格 */
+    .grid-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+
+    .schulte-grid {
+      display: grid;
+      gap: 8px;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: 20px;
+    }
+
+    .grid-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-tertiary);
+      border-radius: 12px;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .grid-cell:active {
+      transform: scale(0.92);
+    }
+
+    .grid-cell.wrong {
+      animation: wrongShake 0.4s ease;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+
+    /* 计时器 */
+    .timer {
+      text-align: center;
+      font-size: 48px;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 24px;
+      color: var(--text-primary);
+      letter-spacing: -2px;
+    }
+
+    .timer.running {
+      color: var(--accent);
+    }
+
+    /* 状态提示 */
+    .status-message {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-bottom: 24px;
+      min-height: 22px;
+    }
+
+    /* 按钮 */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 12px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    /* 结果卡片 */
+    .result-card {
+      background: var(--bg-secondary);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .result-time {
+      font-size: 56px;
+      font-weight: 200;
+      letter-spacing: -2px;
+      margin-bottom: 8px;
+    }
+
+    .result-label {
+      color: var(--text-secondary);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .result-comparison {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .comparison-text {
+      font-size: 15px;
+    }
+
+    .comparison-text.better {
+      color: var(--accent-green);
+    }
+
+    .comparison-text.worse {
+      color: #FF453A;
+    }
+
+    /* 统计区域 */
+    .stats-section {
+      margin-top: 32px;
+    }
+
+    .stats-title {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 日历 */
+    .calendar {
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 24px;
+    }
+
+    .calendar-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--bg-tertiary);
+      color: var(--text-tertiary);
+    }
+
+    .calendar-day.today {
+      border: 1px solid var(--accent);
+    }
+
+    .calendar-day.completed {
+      background: var(--accent-green);
+      color: white;
+    }
+
+    .calendar-day.future {
+      opacity: 0.3;
+    }
+
+    /* 页面切换动画 */
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 数字出现动画 */
+    .grid-cell {
+      animation: cellAppear 0.4s ease backwards;
+    }
+
+    @keyframes cellAppear {
+      from {
+        opacity: 0;
+        transform: scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* 隐藏元素 */
+    .hidden {
+      display: none !important;
+    }
+
+    /* 底部安全区 */
+    .bottom-spacer {
+      height: 40px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 背景音乐控制 -->
+  <button class="music-control" id="musicBtn" title="背景音乐">
+    <svg viewBox="0 0 24 24" id="musicIcon">
+      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+    </svg>
+  </button>
+
+  <div class="container">
+    <!-- 首页 -->
+    <div class="page active" id="homePage">
+      <div class="streak-header">
+        <svg class="streak-icon" viewBox="0 0 24 24" fill="#FF9F0A">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+        </svg>
+        <span class="streak-count" id="streakCount">0</span>
+        <span class="streak-label">天连续</span>
+      </div>
+
+      <div class="title">
+        <h1>专注力训练</h1>
+      </div>
+      <p class="subtitle">按顺序点击数字 1 到 <span id="maxNum">25</span></p>
+
+      <div class="difficulty-selector">
+        <button class="difficulty-btn" data-size="3">3×3</button>
+        <button class="difficulty-btn active" data-size="4">4×4</button>
+        <button class="difficulty-btn" data-size="5">5×5</button>
+        <button class="difficulty-btn" data-size="6">6×6</button>
+      </div>
+
+      <div class="grid-container">
+        <div class="schulte-grid" id="previewGrid"></div>
+      </div>
+
+      <button class="btn btn-primary" id="startBtn">开始训练</button>
+      <button class="btn btn-secondary" id="statsBtn">查看统计</button>
+    </div>
+
+    <!-- 训练页 -->
+    <div class="page" id="trainPage">
+      <div class="timer" id="timer">00:00.00</div>
+      
+      <div class="grid-container">
+        <div class="schulte-grid" id="trainGrid"></div>
+      </div>
+
+      <p class="status-message" id="statusMessage">按顺序点击数字</p>
+    </div>
+
+    <!-- 结果页 -->
+    <div class="page" id="resultPage">
+      <div class="title">
+        <h1>训练完成</h1>
+      </div>
+      
+      <div class="result-card">
+        <div class="result-time" id="resultTime">00:00.00</div>
+        <div class="result-label">完成时间</div>
+        <div class="result-comparison" id="comparison"></div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="bestTime">--</div>
+            <div class="stat-label">历史最佳</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="avgTime">--</div>
+            <div class="stat-label">平均时间</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="totalCount">0</div>
+            <div class="stat-label">总训练次</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="restartBtn">再次训练</button>
+      <button class="btn btn-ghost" id="backBtn">返回首页</button>
+    </div>
+
+    <!-- 统计页 -->
+    <div class="page" id="statsPage">
+      <div class="title">
+        <h1>我的数据</h1>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="statsBest">--</div>
+          <div class="stat-label">历史最佳</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statsAvg">--</div>
+          <div class="stat-label">平均时间</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statsTotal">0</div>
+          <div class="stat-label">总训练次</div>
+        </div>
+      </div>
+
+      <div class="calendar">
+        <div class="calendar-title">本月打卡</div>
+        <div class="calendar-weekdays">
+          <span class="weekday">日</span>
+          <span class="weekday">一</span>
+          <span class="weekday">二</span>
+          <span class="weekday">三</span>
+          <span class="weekday">四</span>
+          <span class="weekday">五</span>
+          <span class="weekday">六</span>
+        </div>
+        <div class="calendar-days" id="calendarDays"></div>
+      </div>
+
+      <button class="btn btn-secondary" id="backFromStats">返回</button>
+      <div class="bottom-spacer"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 状态管理 ==========
+    const state = {
+      gridSize: 4,
+      currentNumber: 1,
+      startTime: null,
+      timerInterval: null,
+      isPlaying: false,
+      numbers: [],
+      streak: 0,
+      lastTrainDate: null,
+      history: [],
+      musicPlaying: false,
+      audioContext: null,
+      oscillator: null,
+      gainNode: null
+    };
+
+    // ========== DOM 元素 ==========
+    const elements = {
+      homePage: document.getElementById('homePage'),
+      trainPage: document.getElementById('trainPage'),
+      resultPage: document.getElementById('resultPage'),
+      statsPage: document.getElementById('statsPage'),
+      previewGrid: document.getElementById('previewGrid'),
+      trainGrid: document.getElementById('trainGrid'),
+      timer: document.getElementById('timer'),
+      streakCount: document.getElementById('streakCount'),
+      maxNum: document.getElementById('maxNum'),
+      statusMessage: document.getElementById('statusMessage'),
+      resultTime: document.getElementById('resultTime'),
+      comparison: document.getElementById('comparison'),
+      bestTime: document.getElementById('bestTime'),
+      avgTime: document.getElementById('avgTime'),
+      totalCount: document.getElementById('totalCount'),
+      statsBest: document.getElementById('statsBest'),
+      statsAvg: document.getElementById('statsAvg'),
+      statsTotal: document.getElementById('statsTotal'),
+      calendarDays: document.getElementById('calendarDays'),
+      musicBtn: document.getElementById('musicBtn'),
+      musicIcon: document.getElementById('musicIcon')
+    };
+
+    // ========== 本地存储 ==========
+    function loadData() {
+      const data = JSON.parse(localStorage.getItem('schulteData') || '{}');
+      state.streak = data.streak || 0;
+      state.lastTrainDate = data.lastTrainDate;
+      state.history = data.history || [];
+      
+      // 检查 streak 是否断裂
+      if (state.lastTrainDate) {
+        const last = new Date(state.lastTrainDate);
+        const today = new Date();
+        const diffDays = Math.floor((today - last) / (1000 * 60 * 60 * 24));
+        if (diffDays > 1) {
+          state.streak = 0;
+          saveData();
+        }
+      }
+      
+      // 检查今日是否已训练
+      const today = new Date().toDateString();
+      const lastTrain = state.lastTrainDate ? new Date(state.lastTrainDate).toDateString() : null;
+      
+      elements.streakCount.textContent = state.streak;
+    }
+
+    function saveData() {
+      localStorage.setItem('schulteData', JSON.stringify({
+        streak: state.streak,
+        lastTrainDate: state.lastTrainDate,
+        history: state.history
+      }));
+    }
+
+    // ========== 页面导航 ==========
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+    }
+
+    // ========== 数字生成与打乱 ==========
+    function generateNumbers(size) {
+      const count = size * size;
+      const colors = ['var(--color-red)', 'var(--color-blue)', 'var(--color-yellow)', 'var(--color-purple)', 'var(--color-white)'];
+      
+      const nums = [];
+      for (let i = 1; i <= count; i++) {
+        // 每个数字随机分配一个颜色
+        const colorIndex = Math.floor(Math.random() * colors.length);
+        nums.push({ value: i, color: colors[colorIndex] });
+      }
+      
+      // Fisher-Yates 洗牌算法 - 打乱位置
+      for (let i = nums.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nums[i], nums[j]] = [nums[j], nums[i]];
+      }
+      
+      return nums;
+    }
+
+    // ========== 渲染网格 ==========
+    function renderGrid(container, numbers, size, isInteractive = false) {
+      container.innerHTML = '';
+      container.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      
+      const cellSize = Math.min(280 / size - 8, 64);
+      container.style.width = `${size * cellSize + (size - 1) * 8 + 32}px`;
+      
+      numbers.forEach((item, index) => {
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        cell.textContent = item.value;
+        cell.style.color = item.color;
+        cell.style.fontSize = `${Math.max(14, 28 - size * 2)}px`;
+        cell.style.width = `${cellSize}px`;
+        cell.style.height = `${cellSize}px`;
+        cell.style.animationDelay = `${index * 0.03}s`;
+        
+        if (isInteractive) {
+          cell.dataset.number = item.value;
+          cell.addEventListener('click', () => handleCellClick(item.value, cell));
+        }
+        
+        container.appendChild(cell);
+      });
+    }
+
+    // ========== 渲染预览网格 ==========
+    function renderPreviewGrid() {
+      const numbers = generateNumbers(state.gridSize);
+      renderGrid(elements.previewGrid, numbers, state.gridSize, false);
+      elements.maxNum.textContent = state.gridSize * state.gridSize;
+    }
+
+    // ========== 点击处理 ==========
+    function handleCellClick(number, cell) {
+      if (!state.isPlaying) return;
+      
+      if (number === state.currentNumber) {
+        // 正确 - 不改变样式，只记录进度
+        state.currentNumber++;
+        
+        // 检查完成
+        const total = state.gridSize * state.gridSize;
+        if (state.currentNumber > total) {
+          finishTraining();
+        }
+      } else if (number > state.currentNumber) {
+        // 错误 - 提前点击
+        playWrongSound();
+        cell.classList.add('wrong');
+        setTimeout(() => cell.classList.remove('wrong'), 400);
+      }
+    }
+
+    // ========== 计时器 ==========
+    function startTimer() {
+      state.startTime = Date.now();
+      elements.timer.classList.add('running');
+      
+      state.timerInterval = setInterval(() => {
+        const elapsed = Date.now() - state.startTime;
+        elements.timer.textContent = formatTime(elapsed);
+      }, 10);
+    }
+
+    function stopTimer() {
+      clearInterval(state.timerInterval);
+      elements.timer.classList.remove('running');
+    }
+
+    function formatTime(ms) {
+      const totalSeconds = ms / 1000;
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = Math.floor(totalSeconds % 60);
+      const centiseconds = Math.floor((ms % 1000) / 10);
+      
+      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+    }
+
+    // ========== 训练控制 ==========
+    function startTraining() {
+      state.currentNumber = 1;
+      state.isPlaying = true;
+      state.numbers = generateNumbers(state.gridSize);
+      
+      renderGrid(elements.trainGrid, state.numbers, state.gridSize, true);
+      
+      elements.timer.textContent = '00:00.00';
+      elements.statusMessage.textContent = '按顺序点击数字';
+      
+      showPage('trainPage');
+      startTimer();
+    }
+
+    function finishTraining() {
+      stopTimer();
+      state.isPlaying = false;
+      
+      const elapsed = Date.now() - state.startTime;
+      const timeStr = formatTime(elapsed);
+      
+      // 保存记录
+      const record = {
+        date: Date.now(),
+        time: elapsed,
+        size: state.gridSize
+      };
+      state.history.push(record);
+      
+      // 更新 streak
+      const today = new Date().toDateString();
+      const lastTrain = state.lastTrainDate ? new Date(state.lastTrainDate).toDateString() : null;
+      
+      if (lastTrain !== today) {
+        if (state.lastTrainDate) {
+          const last = new Date(state.lastTrainDate);
+          const now = new Date();
+          const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+          
+          if (diffDays === 1) {
+            state.streak++;
+          } else if (diffDays > 1) {
+            state.streak = 1;
+          }
+        } else {
+          state.streak = 1;
+        }
+        state.lastTrainDate = Date.now();
+      }
+      
+      saveData();
+      elements.streakCount.textContent = state.streak;
+      
+      // 显示结果
+      showResult(timeStr, elapsed);
+      playCompleteSound();
+    }
+
+    function showResult(timeStr, elapsed) {
+      elements.resultTime.textContent = timeStr;
+      
+      // 计算统计数据
+      const times = state.history.map(r => r.time);
+      const best = Math.min(...times);
+      const avg = times.reduce((a, b) => a + b, 0) / times.length;
+      const total = state.history.length;
+      
+      // 历史最佳
+      const bestStr = formatTime(best);
+      elements.bestTime.textContent = bestStr;
+      
+      // 与上次比较
+      if (times.length > 1) {
+        const lastTime = times[times.length - 2];
+        const diff = lastTime - elapsed;
+        
+        let comparisonHtml = '';
+        if (diff > 0) {
+          comparisonHtml = `<p class="comparison-text better">比上次快了 ${formatTime(diff)}</p>`;
+        } else if (diff < 0) {
+          comparisonHtml = `<p class="comparison-text worse">比上次慢了 ${formatTime(-diff)}</p>`;
+        }
+        elements.comparison.innerHTML = comparisonHtml;
+      } else {
+        elements.comparison.innerHTML = '';
+      }
+      
+      elements.avgTime.textContent = formatTime(avg);
+      elements.totalCount.textContent = total;
+      
+      showPage('resultPage');
+    }
+
+    // ========== 统计页面 ==========
+    function showStats() {
+      const times = state.history.map(r => r.time);
+      
+      if (times.length > 0) {
+        const best = Math.min(...times);
+        const avg = times.reduce((a, b) => a + b, 0) / times.length;
+        
+        elements.statsBest.textContent = formatTime(best);
+        elements.statsAvg.textContent = formatTime(avg);
+        elements.statsTotal.textContent = times.length;
+      } else {
+        elements.statsBest.textContent = '--';
+        elements.statsAvg.textContent = '--';
+        elements.statsTotal.textContent = '0';
+      }
+      
+      renderCalendar();
+      showPage('statsPage');
+    }
+
+    function renderCalendar() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const today = now.getDate();
+      
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      
+      // 获取本月打卡日期
+      const trainDates = state.history.map(r => {
+        const d = new Date(r.date);
+        return d.getMonth() === month && d.getFullYear() === year ? d.getDate() : null;
+      }).filter(d => d !== null);
+      
+      const uniqueTrainDates = [...new Set(trainDates)];
+      
+      let html = '';
+      
+      // 空白填充
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div class="calendar-day"></div>';
+      }
+      
+      // 日期
+      for (let day = 1; day <= daysInMonth; day++) {
+        let classes = 'calendar-day';
+        
+        if (day === today) {
+          classes += ' today';
+        }
+        
+        if (uniqueTrainDates.includes(day)) {
+          classes += ' completed';
+        }
+        
+        if (day > today) {
+          classes += ' future';
+        }
+        
+        html += `<div class="${classes}">${day}</div>`;
+      }
+      
+      elements.calendarDays.innerHTML = html;
+    }
+
+    // ========== 音效 ==========
+    function initAudio() {
+      try {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        state.gainNode = state.audioContext.createGain();
+        state.gainNode.connect(state.audioContext.destination);
+        state.gainNode.gain.value = 0.3;
+      } catch (e) {
+        console.log('Audio not supported');
+      }
+    }
+
+    function playClickSound() {
+      if (!state.audioContext) return;
+      
+      try {
+        const osc = state.audioContext.createOscillator();
+        const gain = state.audioContext.createGain();
+        
+        osc.connect(gain);
+        gain.connect(state.audioContext.destination);
+        
+        osc.frequency.value = 800;
+        osc.type = 'sine';
+        
+        gain.gain.setValueAtTime(0.2, state.audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, state.audioContext.currentTime + 0.1);
+        
+        osc.start(state.audioContext.currentTime);
+        osc.stop(state.audioContext.currentTime + 0.1);
+      } catch (e) {}
+    }
+
+    function playWrongSound() {
+      if (!state.audioContext) return;
+      
+      try {
+        const osc = state.audioContext.createOscillator();
+        const gain = state.audioContext.createGain();
+        
+        osc.connect(gain);
+        gain.connect(state.audioContext.destination);
+        
+        osc.frequency.value = 200;
+        osc.type = 'triangle';
+        
+        gain.gain.setValueAtTime(0.3, state.audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, state.audioContext.currentTime + 0.2);
+        
+        osc.start(state.audioContext.currentTime);
+        osc.stop(state.audioContext.currentTime + 0.2);
+      } catch (e) {}
+    }
+
+    function playCompleteSound() {
+      if (!state.audioContext) return;
+      
+      try {
+        const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+        
+        notes.forEach((freq, i) => {
+          setTimeout(() => {
+            const osc = state.audioContext.createOscillator();
+            const gain = state.audioContext.createGain();
+            
+            osc.connect(gain);
+            gain.connect(state.audioContext.destination);
+            
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            
+            gain.gain.setValueAtTime(0.2, state.audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, state.audioContext.currentTime + 0.4);
+            
+            osc.start(state.audioContext.currentTime);
+            osc.stop(state.audioContext.currentTime + 0.4);
+          }, i * 100);
+        });
+      } catch (e) {}
+    }
+
+    // ========== 背景音乐 ==========
+    function toggleMusic() {
+      if (!state.audioContext) {
+        initAudio();
+      }
+      
+      state.musicPlaying = !state.musicPlaying;
+      
+      if (state.musicPlaying) {
+        elements.musicBtn.classList.add('playing');
+        elements.musicIcon.innerHTML = '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>';
+        playAmbientMusic();
+      } else {
+        elements.musicBtn.classList.remove('playing');
+        elements.musicIcon.innerHTML = '<path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>';
+        stopAmbientMusic();
+      }
+    }
+
+    function playAmbientMusic() {
+      if (!state.audioContext) return;
+      
+      // 创建环境音效 - 柔和的低频
+      const baseFreq = 110; // A2
+      
+      function playNote() {
+        if (!state.musicPlaying || !state.audioContext) return;
+        
+        const osc = state.audioContext.createOscillator();
+        const gain = state.audioContext.createGain();
+        
+        osc.connect(gain);
+        gain.connect(state.audioContext.destination);
+        
+        // 随机选择音符 (五声音阶)
+        const pentatonic = [1, 1.125, 1.25, 1.5, 1.66];
+        const noteIndex = Math.floor(Math.random() * pentatonic.length);
+        const freq = baseFreq * pentatonic[noteIndex];
+        
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        
+        gain.gain.setValueAtTime(0.05, state.audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, state.audioContext.currentTime + 3);
+        
+        osc.start(state.audioContext.currentTime);
+        osc.stop(state.audioContext.currentTime + 3);
+        
+        // 随机间隔播放下一个音符
+        setTimeout(playNote, 2000 + Math.random() * 3000);
+      }
+      
+      playNote();
+    }
+
+    function stopAmbientMusic() {
+      // 音乐会在下次检查时自动停止
+    }
+
+    // ========== 事件绑定 ==========
+    function bindEvents() {
+      // 难度选择
+      document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.gridSize = parseInt(btn.dataset.size);
+          renderPreviewGrid();
+        });
+      });
+      
+      // 按钮
+      document.getElementById('startBtn').addEventListener('click', startTraining);
+      document.getElementById('statsBtn').addEventListener('click', showStats);
+      document.getElementById('restartBtn').addEventListener('click', startTraining);
+      document.getElementById('backBtn').addEventListener('click', () => {
+        showPage('homePage');
+        renderPreviewGrid();
+      });
+      document.getElementById('backFromStats').addEventListener('click', () => {
+        showPage('homePage');
+        renderPreviewGrid();
+      });
+      
+      // 音乐控制
+      elements.musicBtn.addEventListener('click', toggleMusic);
+    }
+
+    // ========== 初始化 ==========
+    function init() {
+      loadData();
+      renderPreviewGrid();
+      bindEvents();
+    }
+
+    init();
+  </script>
+</body>
+</html>
